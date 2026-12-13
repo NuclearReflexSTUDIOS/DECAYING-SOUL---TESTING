@@ -75,7 +75,7 @@ function drawMenu(){
   const fs=Math.min(104,W/7),gl=(time%3.7)<.14||Math.sin(time*1.7)>.985;
   titleText('DECAYING',W/2,H*.2,fs,'#fff',gl);titleText('SOUL',W/2,H*.2+fs*.95,fs,COL.y,gl);
   const lw=Math.min(W*.6,520)*(.6+.4*Math.sin(time*1.3)*.5+.2);ctx.strokeStyle=COL.y;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-lw/2,H*.2+fs*1.18);ctx.lineTo(W/2+lw/2,H*.2+fs*1.18);ctx.stroke();
-  txt('A videogame by R3ctrr313',W/2,H*.2+fs*1.18+22,12,'#8aa','center');
+  txt('A videogame by r3ctrr313 // PLAYTEST BUILD',W/2,H*.2+fs*1.18+22,12,'#8aa','center');
   // buttons
   const its=menuItems(),rs=menuRects();
   its.forEach((it,i)=>drawBtn(rs[i],it.label,i===msel,it.sub));
