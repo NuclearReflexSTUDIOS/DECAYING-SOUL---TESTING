@@ -1,0 +1,18 @@
+:root{--y:#fcee0a;--c:#00f0ff;--r:#ff2a6d}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Consolas,"Courier New",monospace;color:#fff}
+canvas{display:block;cursor:none}
+#panel{position:fixed;top:12px;right:12px;width:310px;max-height:calc(100% - 24px);overflow:auto;background:rgba(4,4,10,.92);border:1px solid var(--c);padding:10px 12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+#panel.hidden{display:none}
+#panel .hd{color:var(--y);margin:8px 0 6px;border-bottom:1px solid #333;padding-bottom:3px;display:flex;justify-content:space-between}
+#panel button{background:#000;color:var(--c);border:1px solid var(--c);font:inherit;padding:3px 7px;cursor:pointer;text-transform:uppercase}
+#panel button:hover{background:var(--c);color:#000}
+#panel .row{display:flex;gap:6px;flex-wrap:wrap}
+#panel .sl{display:grid;grid-template-columns:96px 1fr 38px;gap:6px;align-items:center;margin:3px 0}
+#panel .sl input{width:100%;accent-color:var(--y)}
+#panel .bd{display:grid;grid-template-columns:1fr 62px 62px;gap:4px;margin:2px 0;align-items:center}
+#panel .bd button{padding:2px 3px;font-size:10px}
+#panel .bd button.cap{background:var(--y);color:#000;border-color:var(--y)}
+#panel button.sp{border-color:var(--y);color:var(--y)}
+#panel button.sp:hover{background:var(--y);color:#000}
+#panel button.hl{border-color:#3dff9a;color:#3dff9a}
+#panel button.hl:hover{background:#3dff9a;color:#000}
