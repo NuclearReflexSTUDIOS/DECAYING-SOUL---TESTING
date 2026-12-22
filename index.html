@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>DECAYING SOUL // 3D test</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<canvas id="c"></canvas>
+<div id="vign"></div>
+
+<div id="hud">
+  <div class="win" id="vitals"><div class="bar">vitals.exe</div><div class="body">
+    <div class="meter"><i id="hp"></i><span id="hpt"></span></div>
+    <div id="dashes"><i></i><i></i><i></i></div><div id="bytes"></div></div></div>
+  <div id="weps"></div>
+  <div class="win" id="quest" hidden><div class="bar">quest.log</div><div class="body" id="questTxt"></div></div>
+  <div id="cross"></div>
+</div>
+
+<div class="win" id="dlg" hidden><div class="bar" id="dlgName"></div><div class="body">
+  <p id="dlgText"></p><div id="dlgOpts"></div></div></div>
+
+<div class="win" id="shop" hidden><div class="bar">shop.exe <span id="shopBytes"></span></div><div class="body">
+  <div id="shopItems"></div><button id="shopClose">Close</button></div></div>
+
+<div id="touch" hidden>
+  <div id="joy" hidden><i></i></div>
+  <button class="tb" id="tPause">II</button>
+  <button class="tb" id="tAtk">ATTACK</button>
+  <button class="tb" id="tSpc">SPECIAL</button>
+  <button class="tb" id="tJump">JUMP</button>
+  <button class="tb" id="tDash">DASH</button>
+  <button class="tb" id="tSlide">SLIDE</button>
+  <button class="tb" id="tReload">R</button>
+  <button class="tb" id="tUse" hidden>TALK</button>
+</div>
+
+<div id="pause" hidden><div class="win"><div class="bar">paused.exe <em>[ESC]</em></div><div class="body">
+  <p class="dim" id="pWhere"></p>
+  <button id="pResume">Resume</button>
+  <button id="pPixel"></button><button id="pCam"></button><button id="pSmart"></button><button id="pSound"></button>
+  <button id="pHome">Back to center</button>
+  <table class="keys">
+    <tr><th>WASD</th><td>run</td></tr>
+    <tr><th>SPACE</th><td>jump (next to a low ledge: vault)</td></tr>
+    <tr><th>SHIFT</th><td>dash, 3 charges</td></tr>
+    <tr><th>dash + SPACE</th><td>long leap</td></tr>
+    <tr><th>hold toward a ledge</th><td>mantle (in the air)</td></tr>
+    <tr><th>C</th><td>slide, or slam in the air</td></tr>
+    <tr><th>1-7 / wheel</th><td>weapons</td></tr>
+    <tr><th>LMB / RMB</th><td>attack / special</td></tr>
+    <tr><th>R / E</th><td>reload / talk</td></tr>
+    <tr><th>hold M + mouse</th><td>rotate camera (or middle mouse drag)</td></tr>
+    <tr><th>Q / F / V</th><td>turn 45&deg; / change camera</td></tr>
+    <tr><th>T</th><td>back to center</td></tr>
+  </table>
+  <table class="touchKeys">
+    <tr><th>left side</th><td>drag to run</td></tr>
+    <tr><th>ATTACK</th><td>hold to attack, drag it to aim</td></tr>
+    <tr><th>SPECIAL</th><td>tap (hold for claymore / rifle)</td></tr>
+    <tr><th>DASH + JUMP</th><td>long leap</td></tr>
+    <tr><th>drag right side</th><td>rotate camera</td></tr>
+    <tr><th>weapon bar</th><td>tap to switch</td></tr>
+  </table></div></div></div>
+
+<div id="start"><div class="win"><div class="bar">DECAYING_SOUL.exe</div><div class="body">
+  <h1>DECAYING SOUL</h1><p>3D movement and combat test</p>
+  <p class="dim">WEST combat &nbsp;·&nbsp; EAST parkour &nbsp;·&nbsp; NORTH npc town &nbsp;·&nbsp; SOUTH look test</p>
+  <button id="go">RUN</button></div></div></div>
+
+<script src="lib/three.js"></script>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/snow.js"></script>
+<script src="js/player.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/npc.js"></script>
+<script src="js/main.js"></script>
+<script src="js/touch.js"></script>
+</body></html>
