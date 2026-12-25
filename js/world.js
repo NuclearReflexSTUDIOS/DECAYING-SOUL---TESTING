@@ -156,8 +156,8 @@ function gable(x,y,z,w,d,rh,roofCol,wallCol,opts){
 }
 function chimney(x,y,z){
   mesh(tiledBox(.9,2.2,.9,2),mat(0x6a4a42,TEX.brick),x,y+1.1,z);mesh(boxGeo(1.1,.22,1.1),mat(0x2c2422),x,y+2.25,z);
-  const smoke=[];for(let i=0;i<5;i++){const p=mesh(new THREE.IcosahedronGeometry(.32,0),mat(0xb0b4bc,null,{transparent:true,opacity:.28,depthWrite:false}),x,y+2.4,z);p.castShadow=false;smoke.push(p);}
-  spins.push(t=>smoke.forEach((p,i)=>{const k=(t*.2+i/5)%1;p.position.set(x+k*1.8+Math.sin(k*9)*.2,y+2.4+k*4,z);p.scale.setScalar((.4+k*1.5)*(1-k*k*.6));}));
+  const smoke=[];for(let i=0;i<5;i++){const p=mesh(new THREE.IcosahedronGeometry(.32,0),mat(0xb0b4bc,null,{transparent:true,opacity:.28,depthWrite:false}).clone(),x,y+2.4,z);p.castShadow=false;smoke.push(p);}
+  spins.push(t=>smoke.forEach((p,i)=>{const k=(t*.2+i/5)%1;p.position.set(x+k*1.8+Math.sin(k*9)*.2,y+2.4+k*4,z);p.scale.setScalar(.4+k*1.3);p.material.opacity=.34*Math.min(1,k/.22)*Math.pow(1-k,1.3);}));
   return smoke;
 }
 function windowPane(x,y,z,facing,lit=0xffd98a){
@@ -442,7 +442,7 @@ function moveBody(e,dt){
     const snap=e.grounded&&v.y<=0&&p.y-floor<.55;
     if(p.y<=floor||snap){if(!e.grounded&&v.y<-6)e.landed=-v.y;p.y=floor;if(v.y<0)v.y=0;grounded=true;}
   }
-  p.x=clamp(p.x,BOUNDS.x0,BOUNDS.x1);p.z=clamp(p.z,BOUNDS.z0,BOUNDS.z1);
+  if(p.z>-250){p.x=clamp(p.x,BOUNDS.x0,BOUNDS.x1);p.z=clamp(p.z,BOUNDS.z0,BOUNDS.z1);}   // boss arenas lie further north, inside their own walls
   e.grounded=grounded;
 }
 function pushOut(e,b){

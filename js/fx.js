@@ -1,6 +1,6 @@
 'use strict';
 /* ============ FX: particles, slash arcs, tracers, decals, shake, hitstop ============ */
-const FX={shake:0,stop:0,glitch:0,hurt:0,slow:0,flash:0,punch:0,kick:new THREE.Vector3(),mark:0};
+const FX={shake:0,stop:0,glitch:0,hurt:0,slow:0,flash:0,punch:0,kick:new THREE.Vector3(),mark:0,heal:0};
 function camKick(yaw,power){FX.kick.x-=Math.sin(yaw)*power;FX.kick.z-=Math.cos(yaw)*power;}
 /* solid chunks that tumble and bounce */
 const chunks=[];

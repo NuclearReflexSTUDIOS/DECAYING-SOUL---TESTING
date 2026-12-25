@@ -8,7 +8,6 @@ function goFullscreen(){
   const pad=$('touch'),joy=$('joy'),knob=joy.firstElementChild;
   function enable(){
     TOUCH.on=true;document.body.classList.add('touch');pad.hidden=false;
-    $('start').querySelector('.dim').textContent='Drag left to run, buttons on the right. Works best sideways.';
   }
   if(TOUCH.on)enable();
   else addEventListener('touchstart',function f(){enable();resize();removeEventListener('touchstart',f);},{passive:true});
@@ -51,7 +50,7 @@ function goFullscreen(){
 
   const button=(id,down,up,move)=>{const b=$(id);drag(b,e=>{b.classList.add('down');down(e);return true;},move,()=>{b.classList.remove('down');up&&up();});};
   const key=(id,code)=>button(id,()=>{pressed[code]=true;keys[code]=true;},()=>{keys[code]=false;});
-  key('tJump','Space');key('tDash','ShiftLeft');key('tSlide','KeyC');key('tReload','KeyR');key('tUse','KeyE');
+  key('tJump','Space');key('tDash','ShiftLeft');key('tCrouch','KeyC');key('tReload','KeyR');key('tUse','KeyE');
   button('tAtk',e=>{ox=e.clientX;oy=e.clientY;mouse.l=true;mouse.lp=true;},()=>{mouse.l=false;TOUCH.aim=null;},
     e=>{const dx=e.clientX-ox,dy=e.clientY-oy,d=Math.hypot(dx,dy);TOUCH.aim=d>18?{x:dx/d,y:dy/d}:null;});
   button('tSpc',()=>{mouse.r=true;mouse.rp=true;},()=>{if(mouse.r)mouse.rr=true;mouse.r=false;});

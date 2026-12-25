@@ -3,10 +3,10 @@
 const P={
   pos:new THREE.Vector3(0,0,0),vel:new THREE.Vector3(),r:.6,h:2,grounded:true,wall:null,
   hp:100,maxHp:100,dashes:3,dashT:0,dashDir:new THREE.Vector3(),afterDash:0,coyote:0,buffer:0,
-  mantle:null,last:new THREE.Vector3(),slide:false,slam:false,iT:0,flip:0,squash:0,step:0,aim:0,aimDir:new THREE.Vector3(0,0,1),
+  mantle:null,last:new THREE.Vector3(),crouch:false,low:0,idle:0,sit:0,inspect:0,nextInspect:7,slam:false,iT:0,flip:0,squash:0,step:0,aim:0,aimDir:new THREE.Vector3(0,0,1),
   safe:new THREE.Vector3(),safeT:0,dead:0,lock:0,run:null,best:null,ghostT:0,bytes:60,hpUps:0
 };
-function warp(x,y,z){P.pos.set(x,y,z);P.vel.set(0,0,0);P.safe.copy(P.pos);P.mantle=null;P.dashT=0;P.slam=false;P.last.copy(P.pos);camSnap=true;}
+function warp(x,y,z){P.pos.set(x,y,z);P.vel.set(0,0,0);P.safe.copy(P.pos);P.mantle=null;P.dashT=0;P.slam=false;P.crouch=false;P.low=0;P.sit=0;P.idle=0;P.inspect=0;P.last.copy(P.pos);camSnap=true;}
 let camSnap=true;
 
 function hurtPlayer(dmg,from){
@@ -27,7 +27,7 @@ function wishDir(yaw){
 }
 function updatePlayer(dt,t,camYaw){
   if(P.dead){P.dead-=dt;if(P.dead<=0){P.dead=0;P.hp=P.maxHp;body.visible=true;warp(0,0,0);P.iT=1.5;sfx('respawn');resetEnemies();}return;}
-  P.iT=Math.max(0,P.iT-dt);P.afterDash=Math.max(0,P.afterDash-dt);
+  P.iT=Math.max(0,P.iT-dt);P.chill=Math.max(0,(P.chill||0)-dt);const runSpd=CFG.run*(P.chill>0?.55:1);P.afterDash=Math.max(0,P.afterDash-dt);
   if(P.dashes<3){const before=Math.floor(P.dashes);P.dashes=Math.min(3,P.dashes+dt/CFG.dashRegen);if(Math.floor(P.dashes)>before)sfx('ui_move',undefined,undefined,.5);}
   const locked=P.lock>0;if(locked)P.lock-=dt;
   const wish=locked?new THREE.Vector3():wishDir(camYaw),v=P.vel;
@@ -39,26 +39,25 @@ function updatePlayer(dt,t,camYaw){
   /* dash */
   if(!locked&&(pressed.ShiftLeft||pressed.ShiftRight)&&P.dashes>=1&&P.dashT<=0){
     P.dashes-=1;P.dashT=CFG.dashTime;P.dashDir.copy(wish.lengthSq()?wish:P.aimDir);
-    P.slam=false;P.slide=false;sfx('dash');shake(.15);ringFx(P.pos.x,P.pos.y+.2,P.pos.z,0x27d8ff,3);
+    P.slam=false;sfx('dash');shake(.15);ringFx(P.pos.x,P.pos.y+.2,P.pos.z,0x27d8ff,3);
   }
-  /* slide / slam */
+  /* crouch / slam */
   const low=!locked&&keys.KeyC,lowNew=!locked&&pressed.KeyC;
   if(lowNew&&!P.grounded&&!P.slam){P.slam=true;P.dashT=0;v.set(0,-CFG.slamSpeed,0);sfx('heavy');}
-  if(low&&P.grounded&&!P.slam&&(hs>6||wish.lengthSq())){
-    if(!P.slide){P.slide=true;sfx('slide');const d=hs>1?new THREE.Vector3(v.x/hs,0,v.z/hs):wish;const s=Math.max(hs,CFG.slideSpeed);v.x=d.x*s;v.z=d.z*s;}
-  }else P.slide=false;
+  P.crouch=low&&P.grounded&&!P.slam&&P.dashT<=0;
 
   if(P.dashT>0){
     P.dashT-=dt;v.set(P.dashDir.x*CFG.dashSpeed,0,P.dashDir.z*CFG.dashSpeed);
     P.ghostT-=dt;if(P.ghostT<=0){P.ghostT=.018;ghostFx(3);}
     if(P.dashT<=0){const s=CFG.run*1.25;v.x=P.dashDir.x*s;v.z=P.dashDir.z*s;P.afterDash=.14;}
-  }else if(P.slide){
-    const k=Math.max(CFG.run*1.1,hs-7*dt)/Math.max(hs,.001);v.x*=k;v.z*=k;
-    if(Math.random()<dt*40)spawn(P.pos.x,P.pos.y+.1,P.pos.z,rnd(-3,3),rnd(1,4),rnd(-3,3),0xffd23f,.14,.3);
+  }else if(P.crouch){
+    // no momentum carried into a crouch: you simply drop to a sneaking walk
+    const tx=wish.x*CFG.crouchSpeed,tz=wish.z*CFG.crouchSpeed,dx=tx-v.x,dz=tz-v.z,d=Math.hypot(dx,dz),m=CFG.groundAccel*2*dt;
+    if(d<=m){v.x=tx;v.z=tz;}else{v.x+=dx/d*m;v.z+=dz/d*m;}
   }else{
     if(P.grounded){
       // quick to reach run speed, momentum above it bleeds off instead of vanishing
-      const tx=wish.x*Math.max(CFG.run,hs-CFG.friction*.45*dt),tz=wish.z*Math.max(CFG.run,hs-CFG.friction*.45*dt);
+      const tx=wish.x*Math.max(runSpd,hs-CFG.friction*.45*dt),tz=wish.z*Math.max(runSpd,hs-CFG.friction*.45*dt);
       const dx=tx-v.x,dz=tz-v.z,d=Math.hypot(dx,dz),m=(wish.lengthSq()?CFG.groundAccel:CFG.friction)*dt;
       if(d<=m){v.x=tx;v.z=tz;}else{v.x+=dx/d*m;v.z+=dz/d*m;}
     }else if(wish.lengthSq()){
@@ -74,7 +73,7 @@ function updatePlayer(dt,t,camYaw){
     if(P.coyote>0||P.dashT>0){
       const long=P.dashT>0||P.afterDash>0;
       if(long){const d=P.dashDir;v.x=d.x*CFG.dashJump;v.z=d.z*CFG.dashJump;P.dashT=0;P.afterDash=0;P.flip=1;ringFx(P.pos.x,P.pos.y+.1,P.pos.z,0x2bff88,5);sfx('pad',undefined,undefined,.5);}
-      v.y=CFG.jump*(long?.95:1);P.grounded=false;P.coyote=0;P.buffer=0;P.slide=false;P.squash=-.3;sfx('jump');
+      v.y=CFG.jump*(long?.95:1);P.grounded=false;P.coyote=0;P.buffer=0;P.crouch=false;P.squash=-.3;sfx('jump');
       burst(P.pos,0x9fb4c8,6,4,.14,.3);
     }
   }
@@ -87,7 +86,7 @@ function updatePlayer(dt,t,camYaw){
   hs=Math.hypot(v.x,v.z);
 
   /* any fast movement leaves windows behind */
-  if(P.dashT<=0&&(hs>CFG.run*1.3||P.slide||P.slam)){P.ghostT-=dt;if(P.ghostT<=0){P.ghostT=P.slide?.07:.035;ghostFx(P.slam?3:1);}}
+  if(P.dashT<=0&&(hs>CFG.run*1.3||P.slam)){P.ghostT-=dt;if(P.ghostT<=0){P.ghostT=.035;ghostFx(P.slam?3:1);}}
 
   /* mantle: push into a ledge while airborne */
   if(!P.grounded&&!P.slam&&wish.lengthSq()&&v.y<9){
@@ -102,23 +101,23 @@ function updatePlayer(dt,t,camYaw){
     // remember a safe spot only if there is solid footing all around
     P.safeT-=dt;
     if(P.safeT<=0&&[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]].every(([a,b])=>solidUnder(P.pos.x+a,P.pos.y,P.pos.z+b))){P.safe.copy(P.pos);P.safeT=.15;}
-    if(hs>6&&!P.slide){P.step-=dt*hs;if(P.step<=0){P.step=4.2;sfx('step',undefined,undefined,.7);}}
+    if(hs>(P.crouch?3:6)){P.step-=dt*hs;if(P.step<=0){P.step=P.crouch?3:4.2;sfx('step',undefined,undefined,P.crouch?.3:.7);}}
   }
   if(P.pos.y<-11){P.pos.copy(P.safe);P.vel.set(0,0,0);P.slam=false;P.iT=.8;FX.glitch=.7;sfx('fall');camSnap=true;hurtFall();}
 
   /* leave tracks in the snow */
   if(P.grounded&&Math.abs(P.pos.y-terrainH(P.pos.x,P.pos.z))<.3&&Math.hypot(P.pos.x-P.last.x,P.pos.z-P.last.z)<6){
-    const r=P.slide?1.15:P.dashT>0?1.05:.75;
-    snowTrail(P.last,P.pos,r,P.slide||P.dashT>0?.95:.82);
+    const r=P.dashT>0?1.05:P.crouch?.9:.75;
+    snowTrail(P.last,P.pos,r,P.dashT>0?.95:.82);
     const s=SNOW.at(P.pos.x,P.pos.z);
-    if(s.depth>.15&&hs>5&&Math.random()<dt*(P.slide||P.dashT>0?90:14))spawn(P.pos.x+rnd(-.5,.5),P.pos.y+.4,P.pos.z+rnd(-.5,.5),v.x*.15+rnd(-3,3),rnd(2,6),v.z*.15+rnd(-3,3),0xeef4ff,.18,.45);
+    if(s.depth>.15&&hs>5&&Math.random()<dt*(P.dashT>0?90:14))spawn(P.pos.x+rnd(-.5,.5),P.pos.y+.4,P.pos.z+rnd(-.5,.5),v.x*.15+rnd(-3,3),rnd(2,6),v.z*.15+rnd(-3,3),0xeef4ff,.18,.45);
   }
   parkourTimer(dt);
 }
 function startMantle(l){
   const rise=l.y-P.pos.y;
   P.mantle={t:0,dur:.2+rise*.05,from:P.pos.clone(),to:new THREE.Vector3(l.x,l.y,l.z),speed:Math.max(CFG.run*.8,Math.hypot(P.vel.x,P.vel.z)*.7),dx:-l.nx,dz:-l.nz};
-  P.vel.set(0,0,0);P.dashT=0;P.slam=false;P.slide=false;P.grounded=false;P.flip=0;sfx('land',undefined,undefined,.8);sfx('jump',undefined,undefined,.6);
+  P.vel.set(0,0,0);P.dashT=0;P.slam=false;P.crouch=false;P.grounded=false;P.flip=0;sfx('land',undefined,undefined,.8);sfx('jump',undefined,undefined,.6);
   burst(new THREE.Vector3(P.pos.x-l.nx*.6,l.y,P.pos.z-l.nz*.6),0xffd23f,8,6,.14,.35);
 }
 /* first go up the face, then roll forward over the lip */

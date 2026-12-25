@@ -16,7 +16,7 @@ const CFG={
   run:15, groundAccel:150, airAccel:55, friction:110,
   jump:14, gravity:40, coyote:.11, buffer:.13,
   dashSpeed:52, dashTime:.15, dashRegen:.85, dashJump:32,
-  slideSpeed:25, slamSpeed:55,
+  crouchSpeed:6, slamSpeed:55,
   volume:.7, ambience:1
 };
 

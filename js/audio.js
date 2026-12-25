@@ -223,7 +223,6 @@ const S={
   /* ---- 3D test additions ---- */
   jump(){nz(.09,.3,'bandpass',600,2400,1.2);osc('triangle',220,520,.12,.28);osc('sine',120,60,.08,.4);},
   land(){nz(.1,.4,'lowpass',900,200,.8);osc('sine',95,45,.12,.7);click(.2,0,1800);},
-  slide(){nz(.45,.4,'bandpass',2400,500,1.6);nz(.3,.2,'highpass',5000,3000,.7);osc('sawtooth',80,45,.35,.2,0,{dist:4});},
   slash(){nz(.16,.7,'bandpass',1200,7000,2.2);nz(.1,.3,'highpass',5000,9000,.7,.03);osc('sine',2600,1500,.22,.09,.04,{wet:.4});osc('triangle',320,110,.1,.2);},
   iaido(){osc('sine',3200,3150,.6,.14,0,{wet:.9});nz(.05,.8,'highpass',7000,9000,.7);nz(.3,.8,'bandpass',900,8000,2,.06);osc('sine',90,30,.5,1,.08);osc('sawtooth',500,60,.3,.3,.08,{dist:8});tail(.9,.35,3000,.08);},
   heavy(){nz(.34,.75,'bandpass',180,1800,1.4);osc('sine',150,45,.3,.6);osc('sawtooth',70,140,.25,.2,0,{dist:4});},
@@ -242,7 +241,7 @@ const S={
     [523,659,784,1046].forEach((f,i)=>osc('square',f,f,.3,.14,.3+i*.06,{wet:.6}));nz(.6,.3,'highpass',5000,9000,.7,.3,{wet:.8});
   }
 };
-const SMIN={coin:45,hitmark:40,talk:45,slide:150,land:90,boom:60,hit:25,ricochet:45,kill:30,wr:85,e_spiral:45,e_aimed:70,graze:60,casing:35,boss_burst:55,step:60,hurt:100,ui_move:30,heal:100};
+const SMIN={coin:45,hitmark:40,talk:45,land:90,boom:60,hit:25,ricochet:45,kill:30,wr:85,e_spiral:45,e_aimed:70,graze:60,casing:35,boss_burst:55,step:60,hurt:100,ui_move:30,heal:100};
 const NOPITCH={ui_move:1,ui_select:1,ui_start:1,heal:1,key_pick:1,key_reveal:1,checkpoint:1,heartbeat:1,respawn:1,death:1,death_screen:1,boss_phase:1,boss_intro:1,door:1};
 const SLAST={};
 const LIS={x:0,z:0};

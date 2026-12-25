@@ -126,34 +126,59 @@ function updateRing(t){
   landRing.scale.setScalar(over?1+Math.sin(t*14)*.15:1+Math.min(.5,air*.08));
 }
 
+/* ---- idling: after a while you check your weapon, much later you sit down ---- */
+const INSPECT_LEN=3.4,SIT_AFTER=24;
+function updateIdle(dt){
+  const moved=Math.hypot(mouse.x-(P.mx||0),mouse.y-(P.my||0))>6;if(moved){P.mx=mouse.x;P.my=mouse.y;}   // slow mouse drift counts too
+  const busy=P.dead||P.lock>0||!P.grounded||P.mantle||P.dashT>0||W.anim||W.reload>0||D.open||SHOP.open
+    ||Object.values(keys).some(v=>v)||stick.x||stick.y||mouse.l||mouse.r||mouse.mid||TOUCH.aim
+    ||moved||mouse.dx||mouse.wheel||P.iT>0
+    ||Math.hypot(P.vel.x,P.vel.z)>1||enemies.some(e=>!e.dead&&e.k.spd&&Math.hypot(e.pos.x-P.pos.x,e.pos.z-P.pos.z)<22);
+  if(busy){P.idle=0;P.inspect=0;P.nextInspect=rnd(6,9);}
+  else{
+    P.idle+=dt;
+    if(P.inspect>0){P.inspect+=dt;if(P.inspect>=INSPECT_LEN){P.inspect=0;P.nextInspect=P.idle+rnd(4,9);}}
+    else if(P.idle>P.nextInspect&&P.idle<SIT_AFTER-INSPECT_LEN){P.inspect=.001;}
+  }
+  const sit=!busy&&P.idle>SIT_AFTER?1:0;
+  P.sit=lerp(P.sit,sit,damp(sit?3:14,dt));
+  P.low=lerp(P.low,P.crouch?1:0,damp(16,dt));
+}
+/* how far into the inspect pose we are, 0..1 with a soft start and end */
+const inspectK=()=>P.inspect>0?ease(P.inspect/.5)*ease((INSPECT_LEN-P.inspect)/.5):0;
+
 /* ---- posing ---- */
-const _from=new THREE.Vector3(),_to=new THREE.Vector3(),_pole=new THREE.Vector3();
+const _from=new THREE.Vector3(),_to=new THREE.Vector3(),_pole=new THREE.Vector3(),_sitFoot=new THREE.Vector3();
 function animatePlayer(dt,t){
   body.position.copy(P.pos);body.rotation.y=P.aim;
   P.squash=lerp(P.squash,0,damp(14,dt));
   const c=Math.cos(P.aim),s=Math.sin(P.aim),lf=P.vel.x*s+P.vel.z*c,lr=P.vel.x*c-P.vel.z*s,sp=Math.hypot(P.vel.x,P.vel.z);
   let tx=clamp(lf*.014,-.3,.3),tz=clamp(-lr*.012,-.25,.25),y=0;
-  if(P.slide){tx=-1.0;y=-.5;}
   if(P.dashT>0){tx*=2;tz*=2;}
+  y-=P.low*.4;tx+=P.low*.42;
+  y-=P.sit*.7;tx=lerp(tx,-.24,P.sit);tz*=1-P.sit;
   if(P.mantle){const k=P.mantle.t/P.mantle.dur;tx=Math.sin(Math.min(1,k)*Math.PI)*1.0;}
-  const run=P.grounded&&sp>2&&!P.slide&&!P.mantle;
-  P.gait=(P.gait||0)+dt*(run?Math.max(8,sp*.95):0);
-  const bob=run?Math.abs(Math.sin(P.gait))*.1:Math.sin(t*2.4)*.025;
+  const run=P.grounded&&sp>(P.crouch?1:2)&&!P.mantle;
+  P.gait=(P.gait||0)+dt*(run?Math.max(8,sp*(P.crouch?1.6:.95)):0);
+  const bob=run?Math.abs(Math.sin(P.gait))*(.1-P.low*.06):Math.sin(t*2.4)*.025;
   torso.rotation.x=lerp(torso.rotation.x,tx,damp(14,dt));torso.rotation.z=lerp(torso.rotation.z,tz,damp(14,dt));
   torso.position.set(0,-1+y+bob-P.squash*.35,0);
   lower.position.y=-1;
   if(P.flip>0){P.flip=Math.max(0,P.flip-dt*2.6);figure.rotation.x=ease(1-P.flip)*TAU;}else figure.rotation.x=0;
-  head.rotation.set(-torso.rotation.x*.5,-torso.rotation.y*.6,0);
+  const look=inspectK();
+  head.rotation.set(-torso.rotation.x*.5+look*.42-P.sit*.12,-torso.rotation.y*.6+look*(.18+Math.sin(P.inspect*2.2)*.14)+P.sit*Math.sin(t*.45)*.5,look*.08);
   /* legs */
   const mx=sp>1?lr/sp:0,mz=sp>1?lf/sp:1;
   [[legL,-1,0],[legR,1,Math.PI]].forEach(([L,side,phase])=>{
     _from.set(side*.17,.95+y+bob-P.squash*.35,0);
-    if(run){const a=P.gait+phase,str=Math.sin(a)*.55,lift=Math.max(0,Math.cos(a))*.4;_to.set(side*.19+mx*str,.08+lift,mz*str);}
-    else if(P.slide)_to.set(side*.2,.12,.75+side*.15);
+    const st=1-P.low*.45;
+    if(run){const a=P.gait+phase,str=Math.sin(a)*.55*st,lift=Math.max(0,Math.cos(a))*.4*st;_to.set(side*.19+mx*str,.08+lift,mz*str+P.low*side*.08);}
     else if(P.mantle)_to.set(side*.2,.45+side*.2,-.15);
     else if(!P.grounded)_to.set(side*.21,.3+(side>0?.25:0),side>0?.2:-.3);
-    else _to.set(side*.2,.08,side*.04);
-    ik(L,_from,_to,.47,_pole.set(side*.15,0,1));
+    else _to.set(side*(.2+P.low*.06),.08,side*(.04+P.low*.26));
+    // seated: one knee up, the other leg stretched out
+    if(P.sit>.001){_to.lerp(_sitFoot.set(side*(side>0?.26:.34),.07,side>0?.5:.88),P.sit);}
+    ik(L,_from,_to,.47,_pole.set(side*.15,P.sit,1));
   });
   body.visible=!P.dead&&!(P.iT>0&&Math.floor(t*20)%2&&P.hp<P.maxHp&&P.iT<.6);
 }
@@ -162,9 +187,15 @@ function poseArms(dt,t){
   body.updateMatrixWorld(true);rig.updateMatrixWorld(true);
   const w=WEP[W.cur],grip=hold.getWorldPosition(new THREE.Vector3());
   torso.worldToLocal(grip);
+  if(P.sit>.001)grip.lerp(_sitFoot.set(.34,1.42,.5),P.sit);   // hand rests on the raised knee
   _from.set(.42,1.56,0);ik(armR,_from,grip,.46,_pole.set(.8,-.6,-.4));
   _from.set(-.42,1.56,0);
-  if(w.two){const g2=hold.localToWorld(new THREE.Vector3(0,0,w.two));torso.worldToLocal(g2);ik(armL,_from,g2,.46,_pole.set(-.8,-.6,-.2));}
+  if(P.sit>.5){_to.set(-.62,.95+.7*P.sit-.62,.12);ik(armL,_from,_to,.46,_pole.set(-.8,-.2,-.6));}
+  else if(P.inspect>0){
+    // free hand runs along the flat of the weapon
+    const g2=hold.localToWorld(new THREE.Vector3(0,.12,.55+Math.sin(P.inspect*2.4)*.35));torso.worldToLocal(g2);
+    _to.set(-.55,.9,0).lerp(g2,inspectK());ik(armL,_from,_to,.46,_pole.set(-.8,-.6,-.2));
+  }else if(w.two){const g2=hold.localToWorld(new THREE.Vector3(0,0,w.two));torso.worldToLocal(g2);ik(armL,_from,g2,.46,_pole.set(-.8,-.6,-.2));}
   else{const run=P.grounded&&Math.hypot(P.vel.x,P.vel.z)>2,sw=run?Math.sin(P.gait)*.4:0;
     if(P.mantle)_to.set(-.35,2.1,.55);else if(P.dashT>0||!P.grounded)_to.set(-.85,1.35,-.3);else _to.set(-.55,.9,sw);
     ik(armL,_from,_to,.46,_pole.set(-.8,-.3,-.6));}

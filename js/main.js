@@ -8,6 +8,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(ne
 
 function hud(){
   $('hp').style.width=(P.hp/P.maxHp*100)+'%';$('hpt').textContent=Math.ceil(P.hp)+' / '+P.maxHp;
+  $('hp').parentElement.classList.toggle('heal',FX.heal>0);
   const by=P.bytes+' B';if($('bytes').textContent!==by)$('bytes').textContent=by;
   const box=$('weps');
   while(box.children.length<W.own.length){const d=document.createElement('div');d.innerHTML='<b></b><small></small><i></i>';const n=box.children.length;d.addEventListener('pointerdown',ev=>{ev.preventDefault();if(W.own[n]!==undefined&&!P.dead&&P.lock<=0)setWeapon(W.own[n]);});box.appendChild(d);}
@@ -30,9 +31,13 @@ const AREAS={
   town:  {name:'PATCHWORK SQUARE',sub:'npc test',             fog:0x3a3040,near:45,far:110,sun:0xffd2a0,hemi:1.8},
   wild:  {name:'THE OUTSKIRTS',sub:'look test',               fog:0x536070,near:32,far:105,sun:0xffe2c0,hemi:1.7},
   snowy: {name:'WHITE SECTOR', sub:'look test // snow and ice',fog:0x8a9ab4,near:28,far:95, sun:0xdbe8ff,hemi:1.8},
-  cave:  {name:'HOLLOW',       sub:'ice cave',                fog:0x0c1220,near:30,far:80, sun:0x88a8ff,hemi:1.1}
+  cave:  {name:'HOLLOW',       sub:'ice cave',                fog:0x0c1220,near:30,far:80, sun:0x88a8ff,hemi:1.1},
+  bcity: {name:'SECTOR 9',     sub:'boss one',     fog:0x171a2c,near:55,far:135,sun:0xffd0a0,hemi:1.7},
+  bvoid: {name:'THE UNWRITTEN',sub:'boss two',            fog:0x08040f,near:55,far:140,sun:0xd0b0ff,hemi:1.6},
+  bsnow: {name:'DEEP FREEZE',  sub:'boss three',      fog:0x6d7f9c,near:45,far:125,sun:0xdbe8ff,hemi:1.7}
 };
 function areaAt(x,z){
+  if(inArenaZone(z))return x<60?'bcity':x<180?'bvoid':'bsnow';
   if(Math.hypot(x-CAVE.x,z-CAVE.z)<10)return'cave';
   if(x>31)return'park';
   if(x<-33&&Math.abs(z)<34)return'arena';
@@ -49,7 +54,7 @@ function mood(dt){
   const extra=Math.max(0,Math.hypot(camH,camD)-34);
   scene.fog.near=lerp(scene.fog.near,a.near+extra,k);scene.fog.far=lerp(scene.fog.far,a.far+extra,k);
   sunCol.setHex(a.sun);sun.color.lerp(sunCol,k);hemi.intensity=lerp(hemi.intensity,a.hemi,k);
-  updateSnow(dt,T,P.pos,id==='snowy'?.95:id==='wild'?.3:0);
+  updateSnow(dt,T,P.pos,id==='snowy'||id==='bsnow'?.95:id==='wild'?.3:0);
   audioUpdate(id==='cave'?1.6:1);
 }
 /* ---- smart camera: turns and reframes itself based on what you are doing ---- */
@@ -96,10 +101,12 @@ function updateCamera(dt){
   camYaw=lerp(camYaw,camYawT,damp(10,dt));
   const [mh,md,lift]=[[22,15,0],[38,13,0],[13,19,0],[8,26,5]][camMode];
   const tall=camera.aspect<1?1.35:camera.aspect<1.4?1.12:1;   // pull back on narrow screens
-  const reach=Math.hypot(mh,md)*SMART.zoom*tall,ang=clamp(Math.atan2(mh,md)+camTilt+SMART.tilt,.2,1.45);
+  const reach=Math.hypot(mh,md)*SMART.zoom*tall*(1-P.sit*.42)*(BOSS?1.35:1),   // lean in when you sit down
+    ang=clamp(Math.atan2(mh,md)+camTilt+SMART.tilt,.2,1.45);
   camH=lerp(camH,Math.sin(ang)*reach,damp(12,dt));camD=lerp(camD,Math.cos(ang)*reach,damp(12,dt));
   const lead=new THREE.Vector3(P.aimPoint.x-P.pos.x,0,P.aimPoint.z-P.pos.z).clampLength(0,16).multiplyScalar(TOUCH.on?.08:.16);
   const focus=P.pos.clone().add(lead);focus.y=Math.max(focus.y,-2)+1;
+  if(BOSS){focus.x=lerp(focus.x,BOSS.e.pos.x,.38);focus.z=lerp(focus.z,BOSS.e.pos.z,.38);}   // keep the boss in shot
   camLift=lerp(camLift,lift,damp(4,dt));
   const want=focus.clone().add(new THREE.Vector3(Math.sin(camYaw)*camD,camH,Math.cos(camYaw)*camD));
   if(camSnap){camPos.copy(want);camLook.copy(focus);camSnap=false;}
@@ -167,23 +174,15 @@ function updateAim(){
 }
 /* ---- pause menu ---- */
 function setPaused(v){
-  paused=v&&started;$('pause').hidden=!paused;
+  paused=v&&started;$('pause').hidden=!paused;if(!paused)$('settings').hidden=true;
   for(const k in keys)keys[k]=false;mouse.l=mouse.r=mouse.mid=false;stick.x=stick.y=0;
   if(paused)pauseInfo();
 }
 function pauseInfo(){
   $('pWhere').textContent=AREAS[curArea].name+(P.best?'   |   best parkour time '+P.best.toFixed(2)+'s':'');
-  $('pPixel').textContent='Pixel size: '+PX;
-  $('pCam').textContent='Camera: '+['default','high','low','vista'][camMode];
-  $('pSmart').textContent='Smart camera: '+(SMART.on?'on':'off');
-  $('pSound').textContent='Sound: '+(CFG.volume?'on':'off');
 }
-const pb=(id,fn)=>$(id).addEventListener('click',()=>{fn();sfx('ui_select');$(id).blur();if(paused)pauseInfo();});
+const pb=(id,fn)=>$(id).addEventListener('click',()=>{fn();sfx('ui_select');$(id).blur();});
 pb('pResume',()=>setPaused(false));
-pb('pPixel',()=>{PX=PX%4+1;resize();});
-pb('pCam',()=>{camMode=(camMode+1)%4;camTilt=0;});
-pb('pSmart',()=>{SMART.on=!SMART.on;SMART.manual=0;if(!SMART.on)camTilt=0;try{localStorage.setItem('ds_smartcam',SMART.on?'1':'0');}catch(e){}});
-pb('pSound',()=>{CFG.volume=CFG.volume?0:.7;});
 pb('pHome',()=>{setPaused(false);warp(0,0,0);closeDialog();closeShop();camYaw=camYawT=camTilt=0;camMode=0;sfx('respawn');});
 addEventListener('blur',()=>{if(started)setPaused(true);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPaused(true);});
@@ -196,17 +195,20 @@ function step(dt){
   let sdt=dt;if(FX.slow>0){FX.slow-=dt;sdt*=.35;}
   T+=sdt;
   updateHeading();
-  updatePlayer(sdt,T,ctrlYaw);
+  updatePlayer(sdt,T,SET.move==='compass'?0:ctrlYaw);
+  updateIdle(sdt);
   animatePlayer(sdt,T);
   updateWeapons(sdt,T);
   poseArms(sdt,T);
   updateEnemies(sdt,T);
+  updateBosses(sdt,T);
+  updateHazards(sdt);
   updateFx(sdt);
   for(const f of spins)f(T,sdt);
   mood(sdt);
   SNOW.update(sdt);
   LIS.x=P.pos.x;LIS.z=P.pos.z;
-  FX.glitch*=Math.exp(-3*dt);FX.hurt*=Math.exp(-3.5*dt);FX.flash*=Math.exp(-14*dt);FX.mark=Math.max(0,FX.mark-dt);
+  FX.glitch*=Math.exp(-3*dt);FX.hurt*=Math.exp(-3.5*dt);FX.flash*=Math.exp(-14*dt);FX.mark=Math.max(0,FX.mark-dt);FX.heal=Math.max(0,FX.heal-dt*2.5);
   $('dashes').querySelectorAll('i').forEach((el,i)=>el.style.setProperty('--f',clamp(P.dashes-i,0,1)*100+'%'));
   hud();
   endInput();
@@ -221,10 +223,10 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt=clamp((now-last)/1000,0,1/30);last=now;
   try{
+    if(MENU.open){menuFrame(dt);endInput();return;}
     if(started&&(pressed.Escape&&!D.open&&!SHOP.open||pressed.KeyP)){setPaused(!paused);endInput();}
     if(paused){audioUpdate(.3);endInput();}
-    else if(started)step(dt);
-    else{T+=dt;updateCamera(dt);animatePlayer(dt,T);updateWeapons(dt,T);poseArms(dt,T);for(const f of spins)f(T,dt);mood(dt);SNOW.update(dt);endInput();}
+    else{step(dt);uiGlitch(dt);}
     mouseCursor();render();
   }catch(e){console.error(e);}
 }
@@ -234,7 +236,5 @@ function mouseCursor(){
   if(TOUCH.on){_sp.copy(P.aimPoint).project(camera);x=(_sp.x+1)/2*innerWidth;y=(1-_sp.y)/2*innerHeight;c.style.display=started&&!paused&&(hovering||TOUCH.aim)?'':'none';}
   c.style.left=x+'px';c.style.top=y+'px';c.classList.toggle('hot',hovering);c.classList.toggle('mark',FX.mark>0);
 }
-$('go').addEventListener('click',()=>{audioInit();sfx('ui_start');$('start').hidden=true;started=true;inGame=true;if(TOUCH.on)goFullscreen();});
 warp(0,0,0);hud();
-requestAnimationFrame(frame);
-window.__t={SMART,SHOP,TOUCH,stick,buy,openShop,interiors,WEP,P,W,CFG,enemies,shots,boxes,Q,D,step,render,warp,keys,pressed,mouse,setWeapon,FX,NPCS,openDialog,choose,get T(){return T;},get paused(){return paused;},get cam(){return [camYaw,camH,camD];},setPaused,start(){$('go').click();},setCam(m){camMode=m;},setYaw(y){camYaw=camYawT=y;}};
+window.__t={SMART,SHOP,TOUCH,stick,buy,openShop,interiors,WEP,P,W,CFG,enemies,shots,boxes,Q,D,step,render,warp,keys,pressed,mouse,setWeapon,FX,NPCS,openDialog,choose,get T(){return T;},get paused(){return paused;},get cam(){return [camYaw,camH,camD];},setPaused,start(){$('go').click();},SET,WX,get MENU(){return MENU;},showMenu(){showMenu();},setCam(m){camMode=m;},setYaw(y){camYaw=camYawT=y;}};

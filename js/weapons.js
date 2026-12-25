@@ -9,7 +9,7 @@ const WEP=[
   {id:'rifle',   name:'RIFLE',   two:.75, scd:3,  mag:30,reload:1.1},
   {id:'shotgun', name:'SCATTER', two:.7,  scd:4,  mag:6, reload:1.2,price:120,info:'short range blast. special kicks you backward'},
   {id:'scythe',  name:'SCYTHE',  two:.6,  scd:3.5,price:150,info:'wide sweeps that drag enemies in. special throws it'},
-  {id:'disc',    name:'CD-ROM',  two:0,   scd:6,  price:180,info:'discs that bounce between enemies. special: orbiting shield'}
+  {id:'disc',    name:'CD-ROM',  two:0,   scd:6,  price:450,info:'discs that bounce between enemies. special: orbiting shield'}
 ];
 const W={cur:0,own:[0,1,2,3],anim:null,combo:0,comboT:0,cds:{},scds:{},sw:1,charge:0,ammo:{},reload:0,reloadMax:1,bolts:[],kick:0,flash:0,discs:[],thrown:null};
 WEP.forEach(w=>{W.cds[w.id]=0;W.scds[w.id]=0;if(w.mag)W.ammo[w.id]=w.mag;});
@@ -72,7 +72,7 @@ function giveWeapon(i){if(!W.own.includes(i)){W.own.push(i);setWeapon(i);hud();}
 const flat=a=>new THREE.Vector3(Math.sin(a),0,Math.cos(a));
 /* hit everything inside a wedge in front of the player */
 function sweep(range,half,dmg,knock,up,yaw=P.aim){
-  let n=0;
+  let n=0;cutBullets(range,half,yaw);
   for(const e of enemies){
     if(e.dead)continue;
     const dx=e.pos.x-P.pos.x,dz=e.pos.z-P.pos.z,d=Math.hypot(dx,dz);
@@ -94,10 +94,12 @@ function start(name,dur,data){W.anim=Object.assign({name,dur,t:0,done:false},dat
 function dashCut(dir,len){
   const p=P.pos;let done=0,step=0;
   while(done<len){
-    const d=Math.min(.4,len-done),x=clamp(p.x+dir.x*d,BOUNDS.x0,BOUNDS.x1),z=clamp(p.z+dir.z*d,BOUNDS.z0,BOUNDS.z1),g=groundH(x,z);
+    const d=Math.min(.4,len-done);let x=p.x+dir.x*d,z=p.z+dir.z*d;
+    if(!inArenaZone(p.z)){x=clamp(x,BOUNDS.x0,BOUNDS.x1);z=clamp(z,BOUNDS.z0,BOUNDS.z1);}   // the boss arenas sit outside these borders
+    const g=groundH(x,z);
     let y=p.y;if(g>-50)y=P.grounded?(g>y-1.2?g:y):Math.max(y,g);   // hug slopes, never end up beneath them
     if(boxes.some(b=>x>b.x0-P.r&&x<b.x1+P.r&&z>b.z0-P.r&&z<b.z1+P.r&&y+.55<b.y1&&y+P.h>b.y0))break;
-    p.set(x,y,z);done+=d;if(++step%3===0)ghostFx(3);
+    p.set(x,y,z);done+=d;cutBullets(2.2);if(++step%3===0)ghostFx(3);
   }
   return done;
 }
@@ -169,6 +171,7 @@ function updateDiscs(dt){
     if(d.orbit){
       d.a+=dt*7.5;p.set(P.pos.x+Math.sin(d.a)*2.6,P.pos.y+1.1,P.pos.z+Math.cos(d.a)*2.6);
       for(const e of enemies)if(!e.dead&&!(d.hit.get(e)>0)&&Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<e.r+.55){damageEnemy(e,14,new THREE.Vector3(e.pos.x-P.pos.x,0,e.pos.z-P.pos.z).normalize(),10);d.hit.set(e,.5);}
+      for(let k=bullets.length-1;k>=0;k--){const b=bullets[k];if(Math.hypot(b.x-p.x,b.z-p.z)<1){burst(p,0xffffff,5,7,.15,.2);bullets.splice(k,1);}}
       for(let k=shots.length-1;k>=0;k--){const s=shots[k];if(!s.mine&&s.m.position.distanceTo(p)<1){burst(p,0xffffff,8,8,.15,.25);scene.remove(s.m);shots.splice(k,1);sfx('ricochet');}}
     }else{
       const dir=d.v.clone().normalize(),step=d.v.length()*dt,wall=rayWorld(p,dir,step+.2);
@@ -300,6 +303,7 @@ function updateWeapons(dt,t){
   if(id==='rifle'||id==='shotgun'){px=.26;py=1.18;pz=.32;}
   if(id==='scythe'){px=.45;py=1.15;pz=.15;rx=-.55;ry=-.5;rz=-.3;}
   if(id==='disc'){px=.55;py=1.15;pz=.3;}
+  py-=P.low*.34;
   const a=W.anim;
   if(a){
     a.t+=dt;const k=clamp(a.t/a.dur,0,1),e=ease(k);
@@ -393,6 +397,13 @@ function updateWeapons(dt,t){
   }
   if(id==='disc'){const u=M.disc.userData;u.disc.rotation.y=t*14;u.disc.scale.setScalar(W.cds.disc>0?clamp(1-W.cds.disc/.4,.01,1):1);px+=W.kick*.1;pz+=W.kick*.5;}
   if(P.mantle){px=.4;py=1.7;pz=.45;rx=-1.1;}
+  // idle: bring the weapon up and turn it over, or lay it down while sitting
+  if(!W.anim){
+    const k=inspectK();
+    if(k>0){const turn=Math.sin(P.inspect*2.2);
+      px=lerp(px,.5,k);py=lerp(py,1.38,k);pz=lerp(pz,.62,k);rx=lerp(rx,-.22,k);ry=lerp(ry,-1.3,k);rz=lerp(rz,turn*1.2,k);}
+    if(P.sit>0){const q=P.sit;px=lerp(px,1.05,q);py=lerp(py,.12,q);pz=lerp(pz,-.35,q);rx=lerp(rx,0,q);ry=lerp(ry,.22,q);rz=lerp(rz,Math.PI/2,q);}
+  }
   // swap flourish: spins in from behind
   const s=ease(W.sw);
   hold.position.set(px*s,py+(W.anim?0:bob)+(1-s)*1.2,pz*s);

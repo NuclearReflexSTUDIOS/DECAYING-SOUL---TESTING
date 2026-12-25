@@ -18,7 +18,7 @@ Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:
 sun.shadow.bias=-.002;
 scene.add(sun,sun.target);
 
-let PX=TOUCH.on?2:3; // pixel size of the PS1 look
+let PX=SET.px||(TOUCH.on?2:3); // pixel size of the PS1 look
 let rt=null;
 const post={scene:new THREE.Scene(),cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};
 const postMat=new THREE.ShaderMaterial({
@@ -56,12 +56,13 @@ function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setPixelRatio(1);renderer.setSize(w,h,false);
   if(rt)rt.dispose();
-  rt=new THREE.WebGLRenderTarget(Math.max(2,Math.floor(w/PX)),Math.max(2,Math.floor(h/PX)),{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+  const px=typeof MENU!=='undefined'&&MENU.open?Math.min(PX,2):PX;   // the menu view is finer, so far-off things survive
+  rt=new THREE.WebGLRenderTarget(Math.max(2,Math.floor(w/px)),Math.max(2,Math.floor(h/px)),{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
   postMat.uniforms.map.value=rt.texture;postMat.uniforms.res.value.set(rt.width,rt.height);
   camera.aspect=w/h;camera.updateProjectionMatrix();
 }
-addEventListener('resize',resize);resize();
-function draw(){renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(post.scene,post.cam);}
+addEventListener('resize',()=>resize());resize();
+function draw(s=scene,c=camera){renderer.setRenderTarget(rt);renderer.render(s,c);renderer.setRenderTarget(null);renderer.render(post.scene,post.cam);}
 
 /* ---- coded textures (64px canvases, sampled nearest) ---- */
 function tex(size,fn,rep=true){

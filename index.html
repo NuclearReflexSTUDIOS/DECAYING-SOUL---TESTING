@@ -1,16 +1,17 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>DECAYING SOUL // 3D test</title><link rel="stylesheet" href="css/style.css"></head>
-<body>
+<title>DECAYING SOUL</title><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/style.css"></head>
+<body class="inmenu">
 <canvas id="c"></canvas>
 <div id="vign"></div>
 
 <div id="hud">
-  <div class="win" id="vitals"><div class="bar">vitals.exe</div><div class="body">
+  <div class="dg gl" id="vitals"><div class="bar">vitals</div><div class="body">
     <div class="meter"><i id="hp"></i><span id="hpt"></span></div>
     <div id="dashes"><i></i><i></i><i></i></div><div id="bytes"></div></div></div>
   <div id="weps"></div>
-  <div class="win" id="quest" hidden><div class="bar">quest.log</div><div class="body" id="questTxt"></div></div>
+  <div class="dg gl" id="quest" hidden><div class="bar">quest</div><div class="body" id="questTxt"></div></div>
+  <div id="boss" hidden><b id="bossName"></b><div><s id="bossChip"></s><i id="bossHp"></i></div></div>
   <div id="cross"></div>
 </div>
 
@@ -27,23 +28,24 @@
   <button class="tb" id="tSpc">SPECIAL</button>
   <button class="tb" id="tJump">JUMP</button>
   <button class="tb" id="tDash">DASH</button>
-  <button class="tb" id="tSlide">SLIDE</button>
+  <button class="tb" id="tCrouch">CROUCH</button>
   <button class="tb" id="tReload">R</button>
   <button class="tb" id="tUse" hidden>TALK</button>
 </div>
 
-<div id="pause" hidden><div class="win"><div class="bar">paused.exe <em>[ESC]</em></div><div class="body">
+<div id="pause" hidden><div class="dg"><div class="bar gl">Paused <em>esc</em></div><div class="body">
   <p class="dim" id="pWhere"></p>
-  <button id="pResume">Resume</button>
-  <button id="pPixel"></button><button id="pCam"></button><button id="pSmart"></button><button id="pSound"></button>
-  <button id="pHome">Back to center</button>
+  <button id="pResume" class="gl">Resume</button>
+  <button id="pSettings" class="gl">Settings</button>
+  <button id="pHome" class="gl">Back to center</button>
+  <button id="pMenu" class="gl">Main menu</button>
   <table class="keys">
-    <tr><th>WASD</th><td>run</td></tr>
+    <tr><th>WASD</th><td>run (W = north)</td></tr>
     <tr><th>SPACE</th><td>jump (next to a low ledge: vault)</td></tr>
     <tr><th>SHIFT</th><td>dash, 3 charges</td></tr>
     <tr><th>dash + SPACE</th><td>long leap</td></tr>
     <tr><th>hold toward a ledge</th><td>mantle (in the air)</td></tr>
-    <tr><th>C</th><td>slide, or slam in the air</td></tr>
+    <tr><th>hold C</th><td>crouch, or slam in the air</td></tr>
     <tr><th>1-7 / wheel</th><td>weapons</td></tr>
     <tr><th>LMB / RMB</th><td>attack / special</td></tr>
     <tr><th>R / E</th><td>reload / talk</td></tr>
@@ -60,13 +62,40 @@
     <tr><th>weapon bar</th><td>tap to switch</td></tr>
   </table></div></div></div>
 
-<div id="start"><div class="win"><div class="bar">DECAYING_SOUL.exe</div><div class="body">
-  <h1>DECAYING SOUL</h1><p>3D movement and combat test</p>
-  <p class="dim">WEST combat &nbsp;·&nbsp; EAST parkour &nbsp;·&nbsp; NORTH npc town &nbsp;·&nbsp; SOUTH look test</p>
-  <button id="go">RUN</button></div></div></div>
+<div id="menu">
+  <nav id="mNav">
+    <h1 id="mTitle" class="gl" >Decaying Soul</h1>
+    <p id="mSub" class="gl">a topdown bullet hell by R3ctrr313</p>
+    <div class="orn">&#10022;</div>
+    <button id="go" class="gl">START</button>
+    <button id="mSettings" class="gl">SETTINGS</button>
+    <button id="mCredits" class="gl">CREDITS</button>
+    <button id="mQuit" class="gl">QUIT</button>
+    <p id="mWx"><span id="wxText"></span><a id="wxBy" hidden href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></p>
+  </nav>
+  <div id="mBuild">PLAYTEST BUILD</div>
+</div>
+
+<div id="settings" hidden><div class="dg"><div class="bar gl">Settings</div><div class="body">
+  <div id="setList"></div><p class="dim" id="setNote"></p><button id="setBack" class="gl">Back</button></div></div></div>
+
+<div id="credits" hidden><div id="roll">
+  <h2>Decaying Soul</h2>
+  <h3>coder &amp; creator</h3><p>[placeholder name]</p>
+  <h3>music artist(s)</h3><p>[placeholder name]</p>
+  <h3>visual artist(s)</h3><p>[placeholder name]</p>
+  <h3>playtesters</h3><p>[placeholder name]</p>
+  <h3>designer(s) and idea giver(s)</h3><p>[placeholder name]</p>
+  <div class="orn">&#10022;</div>
+  <p class="dim">weather data by Open-Meteo.com (CC BY 4.0)<br>three.js (MIT) &middot; Jacquard 24 and VT323 (OFL)</p>
+  <h3>thank you for playing</h3>
+</div><button id="credBack">Back</button></div>
+
+<div id="bye" hidden><p>The flame gutters.</p><p class="dim">Your browser will not let the game close this tab by itself.<br>Close it with Ctrl+W (or the tab's X).</p><button id="byeBack">Return</button></div>
 
 <script src="lib/three.js"></script>
 <script src="js/core.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/render.js"></script>
 <script src="js/world.js"></script>
@@ -74,9 +103,16 @@
 <script src="js/snow.js"></script>
 <script src="js/player.js"></script>
 <script src="js/figure.js"></script>
+<script src="js/models.js"></script>
+<script src="js/hazards.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/npc.js"></script>
+<script src="js/bullets.js"></script>
+<script src="js/mirror.js"></script>
+<script src="js/bosses.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/main.js"></script>
+<script src="js/menu.js"></script>
 <script src="js/touch.js"></script>
 </body></html>
